@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TorqueCalc Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d12;
+    --surface: #111520;
+    --card: #161c2a;
+    --border: #1e2a40;
+    --accent: #f0a500;
+    --accent2: #e05c00;
+    --cyan: #00c8d4;
+    --text: #d4dde8;
+    --muted: #5a6a80;
+    --success: #00e5a0;
+    --danger: #ff4060;
+    --input-bg: #0d1118;
+    --glow: 0 0 20px rgba(240,165,0,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Exo 2', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,200,212,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,212,0.03) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Status bar */
+  .statusbar {
+    background: #080b10;
+    padding: 8px 20px 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .statusbar-right { display: flex; gap: 10px; align-items: center; }
+  .battery { display: flex; align-items: center; gap: 3px; }
+  .battery-bar { width: 20px; height: 10px; border: 1.5px solid var(--muted); border-radius: 2px; position: relative; }
+  .battery-bar::before { content: ''; position: absolute; right: -4px; top: 2px; width: 3px; height: 6px; background: var(--muted); border-radius: 0 1px 1px 0; }
+  .battery-bar::after { content: ''; position: absolute; left: 2px; top: 2px; width: 70%; height: 6px; background: var(--success); border-radius: 1px; }
+
+  /* Header */
+  .header {
+    padding: 20px 20px 16px;
+    position: relative;
+    z-index: 1;
+  }
+  .header-top { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 4px 20px rgba(240,165,0,0.4);
+    flex-shrink: 0;
+  }
+  .app-title { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 0.05em; line-height: 1; }
+  .app-title span { color: var(--accent); }
+  .app-subtitle { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+
+  .header-badge {
+    margin-left: auto;
+    background: rgba(0,200,212,0.1);
+    border: 1px solid rgba(0,200,212,0.3);
+    color: var(--cyan);
+    font-size: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    padding: 4px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.08em;
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    margin: 0 20px;
+    opacity: 0.4;
+  }
+
+  /* Main content */
+  .main { padding: 16px 16px 100px; position: relative; z-index: 1; }
+
+  /* Section label */
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--cyan);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .card.active::before { opacity: 1; }
+
+  /* Input group */
+  .input-group { margin-bottom: 14px; }
+  .input-group:last-child { margin-bottom: 0; }
+  .input-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .input-label .dot { width: 5px; height: 5px; background: var(--accent); border-radius: 50%; }
+
+  /* Toggle switch group */
+  .toggle-group {
+    display: flex;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .toggle-btn {
+    flex: 1;
+    padding: 10px 8px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Exo 2', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 0.03em;
+    position: relative;
+  }
+  .toggle-btn.active {
+    background: linear-gradient(135deg, rgba(240,165,0,0.2), rgba(224,92,0,0.2));
+    color: var(--accent);
+    border-bottom: 2px solid var(--accent);
+  }
+  .toggle-btn:not(.active):hover { color: var(--text); background: rgba(255,255,255,0.03); }
+
+  /* Select input */
+  .select-wrapper { position: relative; }
+  select {
+    width: 100%;
+    padding: 11px 36px 11px 14px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    appearance: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  select:focus { border-color: var(--accent); }
+  select option { background: #161c2a; }
+  .select-arrow {
+    position: absolute;
+    right: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent);
+    pointer-events: none;
+    font-size: 12px;
+  }
+
+  /* Number input */
+  .number-input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .number-input-wrap:focus-within { border-color: var(--accent); }
+  .num-btn {
+    width: 40px; height: 44px;
+    background: rgba(240,165,0,0.08);
+    border: none;
+    color: var(--accent);
+    font-size: 20px;
+    cursor: pointer;
+    transition: background 0.15s;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .num-btn:active { background: rgba(240,165,0,0.2); }
+  input[type="number"] {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    text-align: center;
+    outline: none;
+    padding: 10px 0;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .input-unit {
+    padding: 0 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--cyan);
+    border-left: 1px solid var(--border);
+    height: 44px;
+    display: flex; align-items: center;
+    flex-shrink: 0;
+  }
+
+  /* Lubricacion toggle */
+  .lub-toggle {
+    display: flex;
+    gap: 8px;
+  }
+  .lub-btn {
+    flex: 1;
+    padding: 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--input-bg);
+    color: var(--muted);
+    font-family: 'Exo 2', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .lub-btn .lub-icon { font-size: 20px; }
+  .lub-btn.active {
+    border-color: var(--accent);
+    background: rgba(240,165,0,0.1);
+    color: var(--accent);
+  }
+
+  /* Calculate button */
+  .calc-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    color: #000;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-top: 4px;
+    box-shadow: 0 4px 20px rgba(240,165,0,0.3);
+  }
+  .calc-btn:active { transform: scale(0.97); box-shadow: 0 2px 10px rgba(240,165,0,0.2); }
+  .calc-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+  }
+  .calc-btn-icon { margin-right: 8px; }
+
+  /* Result panel */
+  .result-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-top: 12px;
+    display: none;
+    animation: slideUp 0.4s cubic-bezier(0.16,1,0.3,1);
+  }
+  .result-panel.visible { display: block; }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-header {
+    background: linear-gradient(135deg, rgba(240,165,0,0.15), rgba(224,92,0,0.05));
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .result-header-icon { font-size: 22px; }
+  .result-header-text { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 0.05em; }
+  .result-header-sub { font-size: 11px; color: var(--muted); font-family: 'Share Tech Mono', monospace; letter-spacing: 0.05em; }
+
+  .result-body { padding: 16px; }
+
+  /* Main torque value */
+  .torque-main {
+    text-align: center;
+    padding: 20px;
+    background: var(--input-bg);
+    border-radius: 12px;
+    margin-bottom: 14px;
+    border: 1px solid rgba(240,165,0,0.2);
+    position: relative;
+    overflow: hidden;
+  }
+  .torque-main::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  .torque-label { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .torque-value {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 48px;
+    font-weight: 400;
+    color: var(--accent);
+    line-height: 1;
+    text-shadow: 0 0 30px rgba(240,165,0,0.4);
+  }
+  .torque-unit { font-size: 16px; color: var(--muted); margin-top: 4px; font-family: 'Exo 2', sans-serif; }
+
+  /* Result grid */
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .result-item {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .result-item-label { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+  .result-item-value { font-family: 'Share Tech Mono', monospace; font-size: 15px; color: var(--cyan); }
+
+  /* Torque range bar */
+  .range-section { margin-bottom: 14px; }
+  .range-label-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .range-bar-outer {
+    height: 12px;
+    background: var(--input-bg);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+  }
+  .range-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--success), var(--accent), var(--danger));
+    transition: width 0.8s cubic-bezier(0.16,1,0.3,1);
+    position: relative;
+  }
+  .range-bar-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: #fff;
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(255,255,255,0.8);
+  }
+  .range-hint { font-size: 10px; color: var(--muted); text-align: center; margin-top: 4px; }
+
+  /* Class badge */
+  .class-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.3);
+    color: var(--success);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }
+
+  /* Info table */
+  .info-table { width: 100%; border-collapse: collapse; }
+  .info-table tr { border-bottom: 1px solid var(--border); }
+  .info-table tr:last-child { border-bottom: none; }
+  .info-table td { padding: 8px 4px; font-size: 13px; }
+  .info-table td:first-child { color: var(--muted); font-size: 12px; width: 50%; }
+  .info-table td:last-child { font-family: 'Share Tech Mono', monospace; color: var(--text); text-align: right; }
+
+  /* Warning box */
+  .warning-box {
+    background: rgba(255,64,96,0.08);
+    border: 1px solid rgba(255,64,96,0.25);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #ff8099;
+    margin-top: 12px;
+    display: flex; gap: 8px; align-items: flex-start;
+  }
+  .warning-icon { flex-shrink: 0; margin-top: 1px; }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: rgba(8,11,16,0.95);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 20px;
+    backdrop-filter: blur(10px);
+    z-index: 100;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    transition: color 0.2s;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-item-icon { font-size: 20px; }
+
+  /* Spinner for loading */
+  .spinner {
+    display: inline-block;
+    width: 18px; height: 18px;
+    border: 2px solid rgba(240,165,0,0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Responsive tweaks */
+  @media (max-width: 360px) {
+    .torque-value { font-size: 38px; }
+    .app-title { font-size: 22px; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Highlight on result items */
+  .highlight { color: var(--accent) !important; }
+</style>
+</head>
+<body>
+
+<!-- Status Bar -->
+<div class="statusbar">
+  <span id="clock">09:41</span>
+  <div class="statusbar-right">
+    <span>📶</span>
+    <span>WiFi</span>
+    <div class="battery"><div class="battery-bar"></div></div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo-icon">⚙️</div>
+    <div>
+      <div class="app-title">TORQUE<span>CALC</span></div>
+      <div class="app-subtitle">Mechanical Engineering Pro</div>
+    </div>
+    <div class="header-badge">v2.1</div>
+  </div>
+</div>
+<div class="divider"></div>
+
+<!-- Main Content -->
+<div class="main">
+
+  <!-- UNIDAD DE DIÁMETRO -->
+  <div class="section-label">📐 Unidad de medida</div>
+  <div class="card">
+    <div class="input-group">
+      <div class="input-label"><span class="dot"></span>Sistema de unidades</div>
+      <div class="toggle-group">
+        <button class="toggle-btn active" onclick="setUnit('mm')" id="btn-mm">⚙ Milimétrico (mm)</button>
+        <button class="toggle-btn" onclick="setUnit('in')" id="btn-in">🔧 Pulgadas (in)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIÁMETRO DEL PERNO -->
+  <div class="section-label">🔩 Diámetro del perno</div>
+  <div class="card" id="card-diam">
+    <div class="input-group">
+      <div class="input-label"><span class="dot"></span>Seleccione diámetro</div>
+      <div class="select-wrapper">
+        <select id="bolt-diameter" onchange="updateFromSelect()">
+          <option value="">-- Seleccionar diámetro --</option>
+        </select>
+        <span class="select-arrow">▼</span>
+      </div>
+    </div>
+    <div class="input-group">
+      <div class="input-label"><span class="dot"></span>O ingrese valor personalizado</div>
+      <div class="number-input-wrap">
+        <button class="num-btn" onclick="changeVal(-1)">−</button>
+        <input type="number" id="diam-input" value="12" min="4" max="100" step="1" oninput="onInputChange()">
+        <div class="input-unit" id="unit-label">mm</div>
+      </div>
+    </div>
+    <div id="diam-hint" style="font-size:11px; color:var(--muted); margin-top:6px; font-family:'Share Tech Mono',monospace;">
+      Rango: Ø4 mm — Ø100 mm
+    </div>
+  </div>
+
+  <!-- CLASE DE RESISTENCIA / DUREZA -->
+  <div class="section-label">💎 Dureza del acero</div>
+  <div class="card">
+    <div class="input-group">
+      <div class="input-label"><span class="dot"></span>Clase de resistencia (ISO 898-1)</div>
+      <div class="select-wrapper">
+        <select id="steel-grade" onchange="updateGradeInfo()">
+          <option value="4.6">Clase 4.6 — Acero bajo carbono</option>
+          <option value="4.8">Clase 4.8 — Acero medio carbono</option>
+          <option value="5.6">Clase 5.6 — Acero con tratamiento</option>
+          <option value="5.8">Clase 5.8 — Acero medio carbono</option>
+          <option value="6.8">Clase 6.8 — Acero medio carbono</option>
+          <option value="8.8" selected>Clase 8.8 — Acero aleado templado ★</option>
+          <option value="9.8">Clase 9.8 — Acero aleado</option>
+          <option value="10.9">Clase 10.9 — Acero aleado alto resist.</option>
+          <option value="12.9">Clase 12.9 — Acero aleado máx. resist.</option>
+        </select>
+        <span class="select-arrow">▼</span>
+      </div>
+    </div>
+    <div id="grade-info" style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;"></div>
+  </div>
+
+  <!-- PASO DEL HILO -->
+  <div class="section-label">🔁 Tipo de paso del hilo</div>
+  <div class="card">
+    <div class="input-group">
+      <div class="input-label"><span class="dot"></span>Paso de rosca</div>
+      <div class="toggle-group" style="flex-direction: column; border-radius:8px;">
+        <button class="toggle-btn active" onclick="setPaso('normal')" id="btn-normal" style="border-bottom:1px solid var(--border); border-radius:0;">
+          ◆ Normal (paso estándar ISO/UNC)
+        </button>
+        <button class="toggle-btn" onclick="setPaso('fino')" id="btn-fino" style="border-bottom:1px solid var(--border); border-radius:0;">
+          ◈ Fino (UNF / hilo fino ISO)
+        </button>
+        <button class="toggle-btn" onclick="setPaso('grueso')" id="btn-grueso" style="border-radius:0;">
+          ◇ Grueso (paso aumentado)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LUBRICACIÓN -->
+  <div class="section-label">💧 Lubricación</div>
+  <div class="card">
+    <div class="input-group">
+      <div class="input-label"><span class="dot"></span>Condición de montaje</div>
+      <div class="lub-toggle">
+        <button class="lub-btn active" onclick="setLub('sin')" id="btn-sin">
+          <span class="lub-icon">🔴</span>
+          <span>SIN lubricación</span>
+          <span style="font-size:10px; color:var(--muted); font-weight:400;">K = 0.20</span>
+        </button>
+        <button class="lub-btn" onclick="setLub('con')" id="btn-con">
+          <span class="lub-icon">🟢</span>
+          <span>CON lubricación</span>
+          <span style="font-size:10px; color:var(--muted); font-weight:400;">K = 0.15</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALCULAR -->
+  <button class="calc-btn" onclick="calcularTorque()">
+    <span class="calc-btn-icon">⚡</span>CALCULAR TORQUE
+  </button>
+
+  <!-- RESULTADO -->
+  <div class="result-panel" id="result-panel">
+    <div class="result-header">
+      <span class="result-header-icon">📊</span>
+      <div>
+        <div class="result-header-text">RESULTADOS</div>
+        <div class="result-header-sub" id="result-subtitle">Torque de apriete calculado</div>
+      </div>
+    </div>
+    <div class="result-body">
+
+      <div class="torque-main">
+        <div class="torque-label">TORQUE DE APRIETE (T)</div>
+        <div class="torque-value" id="torque-val">—</div>
+        <div class="torque-unit">N·m (Newton-metro)</div>
+      </div>
+
+      <div class="result-grid">
+        <div class="result-item">
+          <div class="result-item-label">En N·cm</div>
+          <div class="result-item-value" id="val-ncm">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-item-label">En kgf·m</div>
+          <div class="result-item-value" id="val-kgfm">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-item-label">En ft·lbf</div>
+          <div class="result-item-value" id="val-ftlb">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-item-label">En in·lbf</div>
+          <div class="result-item-value" id="val-inlb">—</div>
+        </div>
+      </div>
+
+      <div class="range-section">
+        <div class="range-label-row">
+          <span>Torque mín. <span id="t-min-label">—</span></span>
+          <span>Torque máx. <span id="t-max-label">—</span></span>
+        </div>
+        <div class="range-bar-outer">
+          <div class="range-bar-fill" id="range-fill" style="width:0%"></div>
+        </div>
+        <div class="range-hint">El valor calculado representa el 85% del límite de prueba (Fp)</div>
+      </div>
+
+      <div id="class-badge" class="class-badge">✔ Clase —</div>
+
+      <table class="info-table">
+        <tr><td>Diámetro nominal (d)</td><td id="r-diam">—</td></tr>
+        <tr><td>Paso de rosca (p)</td><td id="r-paso">—</td></tr>
+        <tr><td>Área tensil (As)</td><td id="r-as">—</td></tr>
+        <tr><td>Resist. prueba (Sp)</td><td id="r-sp">—</td></tr>
+        <tr><td>Carga prueba (Fp)</td><td id="r-fp">—</td></tr>
+        <tr><td>Factor K (coef. torque)</td><td id="r-k">—</td></tr>
+        <tr><td>Lubricación</td><td id="r-lub">—</td></tr>
+      </table>
+
+      <div class="warning-box">
+        <span class="warning-icon">⚠️</span>
+        <span>Valores de referencia calculados con la fórmula T = K·d·Fp. Verificar siempre con la especificación del fabricante y las condiciones reales de la aplicación.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firma -->
+  <div style="text-align:center; margin-top:20px; padding: 14px 0 4px;">
+    <div style="display:inline-flex; align-items:center; gap:10px; background:rgba(240,165,0,0.06); border:1px solid rgba(240,165,0,0.15); border-radius:20px; padding:8px 18px;">
+      <span style="font-size:16px;">⚙️</span>
+      <div>
+        <div style="font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:2px;">Creado por</div>
+        <div style="font-family:'Rajdhani',sans-serif; font-weight:700; font-size:16px; color:var(--accent); letter-spacing:0.05em;">Iván Bello G.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <div class="nav-item active">
+    <span class="nav-item-icon">⚙️</span>
+    <span>Calcular</span>
+  </div>
+  <div class="nav-item" onclick="showHistory()">
+    <span class="nav-item-icon">📋</span>
+    <span>Historial</span>
+  </div>
+  <div class="nav-item" onclick="showInfo()">
+    <span class="nav-item-icon">📐</span>
+    <span>Tablas</span>
+  </div>
+  <div class="nav-item" onclick="showAbout()">
+    <span class="nav-item-icon">ℹ️</span>
+    <span>Info</span>
+  </div>
+</div>
+
+<script>
+// ======================== DATA ========================
+// Paso estándar ISO (mm)
+const PASO_ISO = {
+  4: { normal: 0.7, fino: 0.5, grueso: 0.7 },
+  5: { normal: 0.8, fino: 0.5, grueso: 0.8 },
+  6: { normal: 1.0, fino: 0.75, grueso: 1.0 },
+  7: { normal: 1.0, fino: 0.75, grueso: 1.0 },
+  8: { normal: 1.25, fino: 1.0, grueso: 1.25 },
+  10: { normal: 1.5, fino: 1.25, grueso: 1.5 },
+  12: { normal: 1.75, fino: 1.25, grueso: 1.75 },
+  14: { normal: 2.0, fino: 1.5, grueso: 2.0 },
+  16: { normal: 2.0, fino: 1.5, grueso: 2.0 },
+  18: { normal: 2.5, fino: 1.5, grueso: 2.5 },
+  20: { normal: 2.5, fino: 1.5, grueso: 2.5 },
+  22: { normal: 2.5, fino: 1.5, grueso: 2.5 },
+  24: { normal: 3.0, fino: 2.0, grueso: 3.0 },
+  27: { normal: 3.0, fino: 2.0, grueso: 3.0 },
+  30: { normal: 3.5, fino: 2.0, grueso: 3.5 },
+  33: { normal: 3.5, fino: 2.0, grueso: 3.5 },
+  36: { normal: 4.0, fino: 3.0, grueso: 4.0 },
+  39: { normal: 4.0, fino: 3.0, grueso: 4.0 },
+  42: { normal: 4.5, fino: 3.0, grueso: 4.5 },
+  45: { normal: 4.5, fino: 3.0, grueso: 4.5 },
+  48: { normal: 5.0, fino: 3.0, grueso: 5.0 },
+  52: { normal: 5.0, fino: 4.0, grueso: 5.0 },
+  56: { normal: 5.5, fino: 4.0, grueso: 5.5 },
+  60: { normal: 5.5, fino: 4.0, grueso: 5.5 },
+  64: { normal: 6.0, fino: 4.0, grueso: 6.0 },
+  68: { normal: 6.0, fino: 4.0, grueso: 6.0 },
+  72: { normal: 6.0, fino: 4.0, grueso: 6.0 },
+  76: { normal: 6.0, fino: 4.0, grueso: 6.0 },
+  80: { normal: 6.0, fino: 4.0, grueso: 6.0 },
+  85: { normal: 6.0, fino: 4.0, grueso: 6.0 },
+  90: { normal: 6.0, fino: 4.0, grueso: 6.0 },
+  95: { normal: 6.0, fino: 4.0, grueso: 6.0 },
+  100: { normal: 6.0, fino: 4.0, grueso: 6.0 },
+};
+
+// Área tensil (As) en mm² — tabla ISO 898-1
+const AREA_TENSIL = {
+  4: 8.78, 5: 14.2, 6: 20.1, 7: 28.9, 8: 36.6, 10: 58.0, 12: 84.3,
+  14: 115, 16: 157, 18: 192, 20: 245, 22: 303, 24: 353, 27: 459,
+  30: 561, 33: 694, 36: 817, 39: 976, 42: 1120, 45: 1310, 48: 1470,
+  52: 1760, 56: 2030, 60: 2360, 64: 2680, 68: 3060, 72: 3460, 76: 3880,
+  80: 4340, 85: 4940, 90: 5590, 95: 6270, 100: 6990,
+};
+
+// Resistencia de prueba Sp (MPa) por clase
+const SP_VALUES = {
+  '4.6': 225, '4.8': 310, '5.6': 280, '5.8': 380,
+  '6.8': 440, '8.8': 600, '9.8': 650, '10.9': 830, '12.9': 970
+};
+
+// Info de clase
+const GRADE_INFO = {
+  '4.6':  { su: 400,  sy: 240, color: '#6c8', desc: 'Bajo carbono' },
+  '4.8':  { su: 420,  sy: 340, color: '#6c8', desc: 'Medio carbono' },
+  '5.6':  { su: 500,  sy: 300, color: '#ac6', desc: 'C. tratado' },
+  '5.8':  { su: 520,  sy: 420, color: '#ac6', desc: 'Medio carbono' },
+  '6.8':  { su: 600,  sy: 480, color: '#ca6', desc: 'Medio carbono' },
+  '8.8':  { su: 830,  sy: 660, color: '#f0a500', desc: 'Aleado templado' },
+  '9.8':  { su: 900,  sy: 720, color: '#e08000', desc: 'Aleado' },
+  '10.9': { su: 1040, sy: 940, color: '#e05c00', desc: 'Alta resist.' },
+  '12.9': { su: 1220, sy: 1100, color: '#c03020', desc: 'Máx. resist.' },
+};
+
+// Pulgadas estándar disponibles (UNC/UNF)
+const INCH_SIZES = [
+  {in: '1/4"', mm: 6.35}, {in: '5/16"', mm: 7.94}, {in: '3/8"', mm: 9.53},
+  {in: '7/16"', mm: 11.1}, {in: '1/2"', mm: 12.7}, {in: '9/16"', mm: 14.3},
+  {in: '5/8"', mm: 15.9}, {in: '3/4"', mm: 19.05}, {in: '7/8"', mm: 22.2},
+  {in: '1"', mm: 25.4}, {in: '1-1/8"', mm: 28.6}, {in: '1-1/4"', mm: 31.75},
+  {in: '1-3/8"', mm: 34.9}, {in: '1-1/2"', mm: 38.1}, {in: '1-3/4"', mm: 44.45},
+  {in: '2"', mm: 50.8}, {in: '2-1/4"', mm: 57.15}, {in: '2-1/2"', mm: 63.5},
+  {in: '2-3/4"', mm: 69.85}, {in: '3"', mm: 76.2}, {in: '3-1/2"', mm: 88.9}, {in: '4"', mm: 101.6}
+];
+
+// MM sizes
+const MM_SIZES = [4,5,6,7,8,10,12,14,16,18,20,22,24,27,30,33,36,39,42,45,48,52,56,60,64,68,72,76,80,85,90,95,100];
+
+// ======================== STATE ========================
+let state = {
+  unit: 'mm',
+  paso: 'normal',
+  lub: 'sin',
+  diam: 12
+};
+
+// ======================== INIT ========================
+function init() {
+  updateClock();
+  setInterval(updateClock, 60000);
+  populateSelect();
+  updateGradeInfo();
+}
+
+function updateClock() {
+  const d = new Date();
+  document.getElementById('clock').textContent =
+    d.getHours().toString().padStart(2,'0') + ':' +
+    d.getMinutes().toString().padStart(2,'0');
+}
+
+function populateSelect() {
+  const sel = document.getElementById('bolt-diameter');
+  sel.innerHTML = '<option value="">-- Seleccionar diámetro --</option>';
+  if (state.unit === 'mm') {
+    MM_SIZES.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s;
+      opt.textContent = `M${s} (Ø${s} mm)`;
+      if (s == state.diam) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    document.getElementById('unit-label').textContent = 'mm';
+    document.getElementById('diam-input').min = 4;
+    document.getElementById('diam-input').max = 100;
+    document.getElementById('diam-hint').textContent = 'Rango: Ø4 mm — Ø100 mm';
+  } else {
+    INCH_SIZES.forEach(s => {
+      if (s.mm <= 102) {
+        const opt = document.createElement('option');
+        opt.value = s.mm.toFixed(2);
+        opt.textContent = `${s.in} (Ø${s.mm.toFixed(2)} mm)`;
+        sel.appendChild(opt);
+      }
+    });
+    document.getElementById('unit-label').textContent = 'in';
+    document.getElementById('diam-input').min = 0.25;
+    document.getElementById('diam-input').max = 4;
+    document.getElementById('diam-hint').textContent = 'Rango: 1/4" — 4" (aprox. 6.35 — 101.6 mm)';
+  }
+}
+
+// ======================== CONTROLS ========================
+function setUnit(u) {
+  state.unit = u;
+  document.getElementById('btn-mm').classList.toggle('active', u === 'mm');
+  document.getElementById('btn-in').classList.toggle('active', u === 'in');
+  if (u === 'in') { document.getElementById('diam-input').value = (state.diam / 25.4).toFixed(3); }
+  else { document.getElementById('diam-input').value = state.diam; }
+  populateSelect();
+}
+
+function setPaso(p) {
+  state.paso = p;
+  ['normal','fino','grueso'].forEach(t => {
+    document.getElementById('btn-'+t).classList.toggle('active', t === p);
+  });
+}
+
+function setLub(l) {
+  state.lub = l;
+  document.getElementById('btn-sin').classList.toggle('active', l === 'sin');
+  document.getElementById('btn-con').classList.toggle('active', l === 'con');
+}
+
+function updateFromSelect() {
+  const v = document.getElementById('bolt-diameter').value;
+  if (!v) return;
+  const mm = parseFloat(v);
+  state.diam = mm;
+  if (state.unit === 'in') {
+    document.getElementById('diam-input').value = (mm / 25.4).toFixed(3);
+  } else {
+    document.getElementById('diam-input').value = Math.round(mm);
+  }
+}
+
+function onInputChange() {
+  const v = parseFloat(document.getElementById('diam-input').value);
+  if (isNaN(v)) return;
+  state.diam = state.unit === 'in' ? v * 25.4 : v;
+}
+
+function changeVal(delta) {
+  const inp = document.getElementById('diam-input');
+  let v = parseFloat(inp.value) || 0;
+  if (state.unit === 'mm') { v = Math.min(100, Math.max(4, v + delta)); }
+  else { v = Math.min(4, Math.max(0.25, parseFloat((v + delta * 0.125).toFixed(3)))); }
+  inp.value = v;
+  onInputChange();
+}
+
+function updateGradeInfo() {
+  const gr = document.getElementById('steel-grade').value;
+  const info = GRADE_INFO[gr];
+  const container = document.getElementById('grade-info');
+  container.innerHTML = `
+    <div style="background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:6px; padding:8px 12px; flex:1;">
+      <div style="font-size:10px; color:var(--muted); margin-bottom:2px;">Su (MPa)</div>
+      <div style="font-family:'Share Tech Mono',monospace; color:${info.color}; font-size:14px;">${info.su}</div>
+    </div>
+    <div style="background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:6px; padding:8px 12px; flex:1;">
+      <div style="font-size:10px; color:var(--muted); margin-bottom:2px;">Sy (MPa)</div>
+      <div style="font-family:'Share Tech Mono',monospace; color:${info.color}; font-size:14px;">${info.sy}</div>
+    </div>
+    <div style="background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:6px; padding:8px 12px; flex:1.5;">
+      <div style="font-size:10px; color:var(--muted); margin-bottom:2px;">Material</div>
+      <div style="font-size:12px; color:var(--text);">${info.desc}</div>
+    </div>
+  `;
+}
+
+// ======================== CALCULATE ========================
+function calcularTorque() {
+  // Get inputs
+  const dInput = parseFloat(document.getElementById('diam-input').value);
+  if (isNaN(dInput) || dInput <= 0) { alert('Ingrese un diámetro válido'); return; }
+
+  const d_mm = state.unit === 'in' ? dInput * 25.4 : dInput;
+  if (d_mm < 4 || d_mm > 102) { alert('Diámetro fuera de rango (4–100 mm)'); return; }
+
+  // Animate button
+  const btn = document.querySelector('.calc-btn');
+  btn.innerHTML = '<span class="spinner"></span>CALCULANDO...';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    doCalc(d_mm);
+    btn.innerHTML = '<span class="calc-btn-icon">⚡</span>CALCULAR TORQUE';
+    btn.disabled = false;
+  }, 600);
+}
+
+function getNearestKey(obj, val) {
+  const keys = Object.keys(obj).map(Number).sort((a,b)=>a-b);
+  let best = keys[0];
+  keys.forEach(k => { if (Math.abs(k-val) < Math.abs(best-val)) best = k; });
+  return best;
+}
+
+function doCalc(d_mm) {
+  const grade = document.getElementById('steel-grade').value;
+  const paso = state.paso;
+  const lub = state.lub;
+
+  // Get nearest standard diameter key
+  const dKey = getNearestKey(PASO_ISO, d_mm);
+
+  // Paso (mm)
+  const p = PASO_ISO[dKey][paso];
+
+  // Área tensil
+  let As = AREA_TENSIL[dKey];
+  // If not exact, interpolate
+  if (!As) {
+    const keys = Object.keys(AREA_TENSIL).map(Number).sort((a,b)=>a-b);
+    let lo = keys[0], hi = keys[keys.length-1];
+    for (let k of keys) { if (k <= d_mm) lo = k; if (k >= d_mm && hi === keys[keys.length-1]) hi = k; }
+    const t = (d_mm - lo) / (hi - lo);
+    As = AREA_TENSIL[lo] + t * (AREA_TENSIL[hi] - AREA_TENSIL[lo]);
+  }
+
+  // Resistencia de prueba Sp (MPa)
+  const Sp = SP_VALUES[grade];
+
+  // Carga de prueba Fp (N)
+  const Fp = Sp * As; // N
+
+  // Factor K (coeficiente de torque)
+  const K = lub === 'sin' ? 0.20 : 0.15;
+
+  // Torque = K * d * Fp  (con d en metros, Fp en N → T en N·m)
+  const d_m = d_mm / 1000;
+  const T = K * d_m * Fp; // N·m
+
+  // Conversiones
+  const T_ncm = T * 100;
+  const T_kgfm = T / 9.80665;
+  const T_ftlb = T * 0.737562;
+  const T_inlb = T * 8.85075;
+
+  // Rango ±15%
+  const T_min = T * 0.85;
+  const T_max = T * 1.15;
+
+  // Display
+  document.getElementById('torque-val').textContent = T.toFixed(1);
+  document.getElementById('val-ncm').textContent = T_ncm.toFixed(0) + ' N·cm';
+  document.getElementById('val-kgfm').textContent = T_kgfm.toFixed(2) + ' kgf·m';
+  document.getElementById('val-ftlb').textContent = T_ftlb.toFixed(1) + ' ft·lbf';
+  document.getElementById('val-inlb').textContent = T_inlb.toFixed(0) + ' in·lbf';
+
+  document.getElementById('t-min-label').textContent = T_min.toFixed(1) + ' N·m';
+  document.getElementById('t-max-label').textContent = T_max.toFixed(1) + ' N·m';
+
+  // Bar: show at 65% width representing the "middle" of range
+  setTimeout(() => {
+    document.getElementById('range-fill').style.width = '65%';
+  }, 100);
+
+  document.getElementById('class-badge').textContent = `✔ Clase ${grade} — ${GRADE_INFO[grade].desc}`;
+  document.getElementById('class-badge').style.borderColor = `rgba(0,229,160,0.3)`;
+
+  const pasoLabel = { normal: 'Normal (ISO)', fino: 'Fino', grueso: 'Grueso' }[paso];
+  document.getElementById('result-subtitle').textContent = `M${dKey} · ${grade} · ${pasoLabel}`;
+
+  document.getElementById('r-diam').textContent = `M${dKey} (Ø${d_mm.toFixed(1)} mm)`;
+  document.getElementById('r-paso').textContent = `${p.toFixed(2)} mm (${pasoLabel})`;
+  document.getElementById('r-as').textContent = `${As.toFixed(1)} mm²`;
+  document.getElementById('r-sp').textContent = `${Sp} MPa`;
+  document.getElementById('r-fp').textContent = `${(Fp/1000).toFixed(2)} kN`;
+  document.getElementById('r-k').textContent = `${K} (${lub === 'sin' ? 'seco/sin lubricar' : 'lubricado'})`;
+  document.getElementById('r-lub').textContent = lub === 'sin' ? '❌ Sin lubricación' : '✅ Con lubricación';
+
+  const panel = document.getElementById('result-panel');
+  panel.classList.add('visible');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ======================== NAV STUBS ========================
+function showHistory() { alert('📋 Historial: Próximamente disponible'); }
+function showInfo() {
+  alert('📐 Tablas de referencia:\n\n• Área tensil ISO 898-1\n• Clases 4.6 – 12.9\n• Pasos métricos estándar\n• Conversión mm ↔ pulgadas\n\nPróximamente en versión completa.');
+}
+function showAbout() {
+  alert('ℹ️ TorqueCalc Pro v2.1\n\nFórmula: T = K · d · Fp\ndonde Fp = Sp × As\n\nNorma: ISO 898-1\nUnidades: SI (N·m)\n\n© 2024 Mechanical Engineering Tools');
+}
+
+// ======================== START ========================
+init();
+</script>
+</body>
+</html>
